@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soundless Step — 2D Stealth Platformer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <div class="stage-wrapper" id="stage-wrapper">
+      <canvas id="game-canvas" width="960" height="540" aria-label="Soundless Step Game Canvas"></canvas>
+
+      <!-- In-Game HUD -->
+      <header class="hud hidden" id="hud">
+        <div class="hud-group hud-left">
+          <div class="hud-pill level-badge">
+            <span class="label">LEVEL</span>
+            <span class="value" id="hud-level">1/4</span>
+          </div>
+          <div class="hud-pill hearts-pill" id="hud-hearts" aria-label="Lives">
+            <!-- Populated by JS -->
+          </div>
+          <div class="hud-pill score-pill">
+            <span class="label">SCORE</span>
+            <span class="value" id="hud-score">0</span>
+          </div>
+          <div class="hud-pill shards-pill">
+            <span class="shard-icon" aria-hidden="true">◆</span>
+            <span class="value" id="hud-shards">0/0</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-center">
+          <div class="noise-meter-box">
+            <div class="noise-header">
+              <span>NOISE</span>
+              <span id="hud-noise-state">SILENT</span>
+            </div>
+            <div class="noise-track">
+              <div class="noise-fill" id="hud-noise-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <button class="icon-btn" id="btn-mute" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+          <button class="icon-btn" id="btn-restart-hud" title="Restart Level (R)" aria-label="Restart Level">↻</button>
+          <button class="icon-btn" id="btn-pause" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+        </div>
+      </header>
+
+      <!-- Level Banner Toast -->
+      <div class="level-banner hidden" id="level-banner">
+        <div class="banner-sub" id="banner-sub">LEVEL 1</div>
+        <div class="banner-title" id="banner-title">The Whispering Courtyard</div>
+        <div class="banner-tip" id="banner-tip">Hold SHIFT to walk silently</div>
+      </div>
+
+      <!-- Start Menu Overlay -->
+      <section class="overlay" id="start-screen">
+        <div class="card menu-card">
+          <div class="ripple-logo" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <div class="logo-dot"></div>
+          </div>
+          <p class="eyebrow">2D STEALTH PLATFORMER</p>
+          <h1 class="game-title">SOUNDLESS STEP</h1>
+          <p class="tagline">Every footstep sends a ripple. Master silence to slip past the Echo Sentries.</p>
+
+          <div class="highscore-banner">
+            Best Score: <strong id="menu-highscore">0</strong>
+          </div>
+
+          <div class="menu-actions">
+            <button class="btn btn-primary" id="btn-play">▶ Play Game</button>
+            <button class="btn btn-secondary" id="btn-instructions">📖 How to Play</button>
+          </div>
+
+          <div class="level-select-wrap">
+            <span class="select-label">Jump to Level:</span>
+            <div class="level-buttons" id="level-select-buttons">
+              <button class="lvl-btn active" data-level="0">1</button>
+              <button class="lvl-btn" data-level="1">2</button>
+              <button class="lvl-btn" data-level="2">3</button>
+              <button class="lvl-btn" data-level="3">4</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instructions Overlay -->
+      <section class="overlay hidden" id="instructions-screen">
+        <div class="card instructions-card">
+          <h2>How to Play</h2>
+          <div class="instructions-grid">
+            <div class="info-block">
+              <h3>Controls</h3>
+              <ul class="key-list">
+                <li><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> — Move Left &amp; Right</li>
+                <li><kbd>W</kbd> / <kbd>Space</kbd> / <kbd>↑</kbd> — Jump (hold slightly longer for higher jumps)</li>
+                <li><kbd>Shift</kbd> or <kbd>S</kbd> / <kbd>↓</kbd> — <strong>Soundless Step (Sneak)</strong></li>
+                <li><kbd>R</kbd> — Quick Restart Level &nbsp;|&nbsp; <kbd>P</kbd> / <kbd>Esc</kbd> — Pause</li>
+              </ul>
+            </div>
+
+            <div class="info-block">
+              <h3>Sound &amp; World Guide</h3>
+              <ul class="legend-list">
+                <li><span class="swatch moss"></span> <strong>Moss Pads:</strong> Absorb all sound, even from high falls!</li>
+                <li><span class="swatch stone"></span> <strong>Stone Platforms:</strong> Quiet when sneaking, noisy when running or landing hard.</li>
+                <li><span class="swatch chime"></span> <strong>Chime Plates:</strong> Ring loudly unless you sneak (<kbd>Shift</kbd>) across them.</li>
+                <li><span class="swatch sentry"></span> <strong>Echo Sentries:</strong> Sleep or patrol until your sound ripple hits them!</li>
+                <li><span class="swatch spike"></span> <strong>Acoustic Spikes:</strong> Snap open when loud noise occurs nearby.</li>
+                <li><span class="swatch shard"></span> <strong>Whisper Shards:</strong> Collect for points (+100) and unlock high scores!</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button class="btn btn-primary" id="btn-close-instructions">Got It — Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="pause-screen">
+        <div class="card compact-card">
+          <h2>Game Paused</h2>
+          <p class="muted">Take a breath in the silence.</p>
+          <div class="menu-actions vertical">
+            <button class="btn btn-primary" id="btn-resume">Resume</button>
+            <button class="btn btn-secondary" id="btn-pause-restart">Restart Level</button>
+            <button class="btn btn-secondary" id="btn-pause-instructions">How to Play</button>
+            <button class="btn btn-ghost" id="btn-pause-menu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section class="overlay hidden" id="level-complete-screen">
+        <div class="card compact-card">
+          <p class="eyebrow success-text">SANCTUARY REACHED</p>
+          <h2 id="complete-title">Level 1 Complete!</h2>
+          <div class="stats-box">
+            <div class="stat-row"><span>Shards Collected</span><strong id="stat-shards">0 / 0</strong></div>
+            <div class="stat-row"><span>Stealth Bonus</span><strong id="stat-stealth">+0</strong></div>
+            <div class="stat-row total"><span>Total Score</span><strong id="stat-total">0</strong></div>
+          </div>
+          <div class="menu-actions">
+            <button class="btn btn-primary" id="btn-next-level">Next Level →</button>
+            <button class="btn btn-secondary" id="btn-replay-level">Replay</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section class="overlay hidden" id="gameover-screen">
+        <div class="card compact-card">
+          <p class="eyebrow danger-text">THE ECHOES FOUND YOU</p>
+          <h2>Game Over</h2>
+          <p class="muted" id="gameover-reason">You ran out of hearts.</p>
+          <div class="stats-box">
+            <div class="stat-row"><span>Current Score</span><strong id="gameover-score">0</strong></div>
+            <div class="stat-row"><span>Best Score</span><strong id="gameover-high">0</strong></div>
+          </div>
+          <div class="menu-actions vertical">
+            <button class="btn btn-primary" id="btn-retry-level">Retry Current Level</button>
+            <button class="btn btn-secondary" id="btn-restart-game">Restart From Level 1</button>
+            <button class="btn btn-ghost" id="btn-gameover-menu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section class="overlay hidden" id="victory-screen">
+        <div class="card compact-card">
+          <p class="eyebrow success-text">MASTER OF SILENCE</p>
+          <h2>You Escaped the Echoes!</h2>
+          <p class="muted">All 4 sanctuaries cleared.</p>
+          <div class="stats-box">
+            <div class="stat-row"><span>Final Score</span><strong id="victory-score">0</strong></div>
+            <div class="stat-row"><span>Total Alerts Triggered</span><strong id="victory-alerts">0</strong></div>
+            <div class="stat-row total"><span>Best Score</span><strong id="victory-high">0</strong></div>
+          </div>
+          <div class="menu-actions">
+            <button class="btn btn-primary" id="btn-play-again">Play Again</button>
+            <button class="btn btn-secondary" id="btn-victory-menu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subtle bottom control bar during gameplay -->
+      <div class="controls-hint hidden" id="controls-hint">
+        <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
+        <span><kbd>Space</kbd> / <kbd>W</kbd> Jump</span>
+        <span><kbd>Shift</kbd> / <kbd>S</kbd> Soundless Step</span>
+        <span><kbd>R</kbd> Restart</span>
+      </div>
+    </div>
+
+    <!-- Touch / On-screen controls for touch screens -->
+    <div class="touch-controls" id="touch-controls">
+      <div class="touch-left">
+        <button class="touch-btn" data-key="left" aria-label="Move Left">◀</button>
+        <button class="touch-btn" data-key="right" aria-label="Move Right">▶</button>
+      </div>
+      <div class="touch-right">
+        <button class="touch-btn sneak-btn" data-key="sneak" aria-label="Sneak">SNEAK</button>
+        <button class="touch-btn jump-btn" data-key="jump" aria-label="Jump">JUMP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic script loading so the game works both on file:// and http:// -->
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
